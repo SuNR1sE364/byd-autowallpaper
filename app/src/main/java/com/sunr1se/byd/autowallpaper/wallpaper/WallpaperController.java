@@ -17,7 +17,7 @@ import android.view.WindowManager;
 import android.view.WindowMetrics;
 
 import com.sunr1se.byd.autowallpaper.config.AppPrefs;
-import com.sunr1se.byd.autowallpaper.service.AutoDarkWallpaperService;
+import com.sunr1se.byd.autowallpaper.service.DayNightWallpaperService;
 import com.sunr1se.byd.autowallpaper.util.AppLogger;
 
 import java.io.File;
@@ -29,7 +29,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 壁纸切换控制器：支持“直接修改壁纸”与“动态壁纸模式”。
+ * 壁纸切换控制器：支持“替换系统壁纸”与“使用动态壁纸”。
  */
 public final class WallpaperController {
 
@@ -72,7 +72,7 @@ public final class WallpaperController {
 
     public static void notifyLibraryChanged(Context context) {
         Context appCtx = context.getApplicationContext();
-        AutoDarkWallpaperService.notifyImagesReloaded();
+        DayNightWallpaperService.notifyImagesReloaded();
         Intent intent = new Intent(ACTION_WALLPAPER_IMAGES_RELOADED);
         intent.setPackage(appCtx.getPackageName());
         appCtx.sendBroadcast(intent);
@@ -85,7 +85,7 @@ public final class WallpaperController {
             if (info == null) {
                 return false;
             }
-            ComponentName ours = new ComponentName(context, AutoDarkWallpaperService.class);
+            ComponentName ours = new ComponentName(context, DayNightWallpaperService.class);
             return ours.equals(info.getComponent());
         } catch (Throwable t) {
             AppLogger.e(TAG, "查询当前系统 WallpaperInfo 失败", t);
@@ -100,11 +100,11 @@ public final class WallpaperController {
             if (info == null) {
                 return "尚未设为系统动态壁纸";
             }
-            ComponentName ours = new ComponentName(context, AutoDarkWallpaperService.class);
+            ComponentName ours = new ComponentName(context, DayNightWallpaperService.class);
             if (ours.equals(info.getComponent())) {
                 return "已设为当前系统动态壁纸";
             }
-            return "当前系统壁纸为其他动态壁纸，请点击前往激活";
+            return "当前系统壁纸为其他动态壁纸，请点击前往设置";
         } catch (Throwable t) {
             AppLogger.e(TAG, "读取系统当前壁纸信息异常", t);
             return "读取动态壁纸状态失败 (" + t.getClass().getSimpleName() + ")";
@@ -129,7 +129,7 @@ public final class WallpaperController {
                 WallpaperRepository.resolveItemForApply(appCtx, isDark, allowRandomRotate, allowVideo);
         if (item == null) {
             if (!allowVideo && !WallpaperRepository.listWallpapers(appCtx, isDark, true).isEmpty()) {
-                String warnMsg = "当前" + label + "壁纸库仅有视频，直接修改模式仅支持图片（请添加图片或切换为动态壁纸模式）";
+                String warnMsg = "当前" + label + "壁纸库仅有视频，「替换系统壁纸」仅支持图片（请添加图片或改为「使用动态壁纸」）";
                 AppLogger.w(TAG, warnMsg + " (reason=" + reason + ")");
                 notifyApplyStatus(warnMsg, true);
             } else {
@@ -161,9 +161,9 @@ public final class WallpaperController {
         if (mode == AppPrefs.MODE_LIVE_SERVICE) {
             boolean active = isOurLiveWallpaperActive(appCtx);
             if (!active) {
-                AppLogger.w(TAG, "[动态壁纸模式] 系统尚未激活本动态壁纸服务");
+                AppLogger.w(TAG, "[使用动态壁纸] 系统尚未启用本动态壁纸服务");
             }
-            AutoDarkWallpaperService.notifyTargetStateChanged(isDark, item.id, reason);
+            DayNightWallpaperService.notifyTargetStateChanged(isDark, item.id, reason);
             Intent intent = new Intent(ACTION_WALLPAPER_STATE_CHANGED);
             intent.setPackage(appCtx.getPackageName());
             intent.putExtra(EXTRA_IS_DARK, isDark);
@@ -172,7 +172,7 @@ public final class WallpaperController {
             if (active) {
                 notifyApplyStatus("动态壁纸已切换至" + label + "：" + item.displayName, false);
             } else {
-                notifyApplyStatus("已在系统待命（请先在系统壁纸中激活本动态壁纸）", true);
+                notifyApplyStatus("已在系统待命（请先在系统壁纸中设为当前动态壁纸）", true);
             }
             return;
         }
@@ -184,8 +184,8 @@ public final class WallpaperController {
         }
 
         if (item.isVideo()) {
-            AppLogger.e(TAG, "[直接修改壁纸] 尝试将视频应用为静态壁纸，已拦截: " + item.id);
-            notifyApplyStatus("直接修改模式不支持视频壁纸，请切换为动态壁纸模式", true);
+            AppLogger.e(TAG, "[替换系统壁纸] 尝试将视频应用为静态壁纸，已拦截: " + item.id);
+            notifyApplyStatus("「替换系统壁纸」不支持视频壁纸，请改为「使用动态壁纸」", true);
             return;
         }
 
@@ -199,7 +199,7 @@ public final class WallpaperController {
                 WallpaperManager wm = WallpaperManager.getInstance(appCtx);
                 int resultId = wm.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM);
                 long elapsed = System.currentTimeMillis() - start;
-                AppLogger.i(TAG, "[直接修改壁纸] WallpaperManager.setBitmap 完成: resultId="
+                AppLogger.i(TAG, "[替换系统壁纸] WallpaperManager.setBitmap 完成: resultId="
                         + resultId + ", 耗时=" + elapsed + "ms, 分辨率="
                         + bitmap.getWidth() + "x" + bitmap.getHeight()
                         + ", 裁剪=" + (cropRect != null ? cropRect.toShortString() : "默认居中"));
@@ -211,7 +211,7 @@ public final class WallpaperController {
                     notifyApplyStatus("已切换" + label + "壁纸：" + item.displayName, false);
                 }
             } catch (Throwable t) {
-                AppLogger.e(TAG, "[直接修改壁纸] WallpaperManager.setBitmap 执行失败", t);
+                AppLogger.e(TAG, "[替换系统壁纸] WallpaperManager.setBitmap 执行失败", t);
                 notifyApplyStatus("壁纸切换失败: " + t.getClass().getSimpleName() + ": " + t.getMessage(), true);
             } finally {
                 if (bitmap != null && !bitmap.isRecycled()) {

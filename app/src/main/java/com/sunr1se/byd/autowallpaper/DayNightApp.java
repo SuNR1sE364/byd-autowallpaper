@@ -9,9 +9,9 @@ import com.sunr1se.byd.autowallpaper.wallpaper.WallpaperRepository;
 /**
  * 应用入口：初始化日志并迁移历史自定义壁纸（若有）。
  */
-public class AutoDarkApp extends Application {
+public class DayNightApp extends Application {
 
-    private static final String TAG = "AutoDarkApp";
+    private static final String TAG = "DayNightApp";
 
     @Override
     public void onCreate() {

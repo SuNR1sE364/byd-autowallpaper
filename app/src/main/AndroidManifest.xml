@@ -17,14 +17,14 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
 
     <application
-        android:name=".AutoDarkApp"
+        android:name=".DayNightApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BYDAutoDark">
+        android:theme="@style/Theme.DayNightWallpaper">
 
         <activity
             android:name=".ui.MainActivity"
@@ -39,7 +39,7 @@
 
         <!-- 动态壁纸引擎服务 -->
         <service
-            android:name=".service.AutoDarkWallpaperService"
+            android:name=".service.DayNightWallpaperService"
             android:exported="true"
             android:label="@string/live_wallpaper_name"
             android:permission="android.permission.BIND_WALLPAPER">
@@ -53,7 +53,7 @@
 
         <!-- 后台常驻状态监控前台服务 -->
         <service
-            android:name=".service.AutoDarkMonitorService"
+            android:name=".service.DayNightMonitorService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property

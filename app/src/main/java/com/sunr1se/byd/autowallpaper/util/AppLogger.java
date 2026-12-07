@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 
 /**
  * 应用全局诊断日志中心：同时输出到 Logcat、内存环形缓冲（用于实时界面展示）以及本地持久化日志文件。
- * 支持自定义保存路径（默认优先尝试公共 Download/BYDAutoDarkLogs 目录）及 SAF 目录/文件导出。
+ * 支持自定义保存路径（默认优先尝试公共 Download/DayNightWallpaperLogs 目录）及 SAF 目录/文件导出。
  */
 public final class AppLogger {
 
@@ -37,9 +37,9 @@ public final class AppLogger {
         void onLogUpdated(String fullLogText);
     }
 
-    private static final String LOGCAT_PREFIX = "BYDAutoDark";
-    private static final String DEFAULT_PUBLIC_SUBDIR = "BYDAutoDarkLogs";
-    private static final String LOG_FILE_NAME = "autodark_debug.log";
+    private static final String LOGCAT_PREFIX = "DayNightWallpaper";
+    private static final String DEFAULT_PUBLIC_SUBDIR = "DayNightWallpaperLogs";
+    private static final String LOG_FILE_NAME = "daynight_debug.log";
     private static final int MAX_BUFFER_LINES = 2500;
 
     private static final Object BUFFER_LOCK = new Object();
@@ -106,9 +106,9 @@ public final class AppLogger {
 
     /**
      * 返回推荐预设日志目录列表（按优先顺序排列）：
-     * 1. 公共 Download/BYDAutoDarkLogs（车机自带文件管理器可直接访问）
-     * 2. 公共 Documents/BYDAutoDarkLogs
-     * 3. 外部存储根目录/BYDAutoDarkLogs
+     * 1. 公共 Download/DayNightWallpaperLogs（车机自带文件管理器可直接访问）
+     * 2. 公共 Documents/DayNightWallpaperLogs
+     * 3. 外部存储根目录/DayNightWallpaperLogs
      * 4. 应用私有外部目录 Android/data/<pkg>/files/logs
      */
     public static List<File> getPresetLogDirectories(Context context) {
@@ -281,7 +281,7 @@ public final class AppLogger {
             throw new IOException("创建导出日志目录失败: " + logsDir.getAbsolutePath());
         }
 
-        String fileName = "autodark_export_" + formatExportTimestamp() + ".log";
+        String fileName = "daynight_export_" + formatExportTimestamp() + ".log";
         File outFile = new File(logsDir, fileName);
         String snapshot = getAllLogsText();
         try (BufferedWriter writer = new BufferedWriter(
@@ -313,7 +313,7 @@ public final class AppLogger {
         Context appCtx = context.getApplicationContext();
         String docId = DocumentsContract.getTreeDocumentId(treeUri);
         Uri parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
-        String fileName = "autodark_export_" + formatExportTimestamp() + ".log";
+        String fileName = "daynight_export_" + formatExportTimestamp() + ".log";
         Uri createdUri = DocumentsContract.createDocument(
                 appCtx.getContentResolver(), parentDocUri, "text/plain", fileName);
         if (createdUri == null) {

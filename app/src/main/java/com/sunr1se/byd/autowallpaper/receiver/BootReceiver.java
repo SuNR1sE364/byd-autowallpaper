@@ -5,7 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 
 import com.sunr1se.byd.autowallpaper.config.AppPrefs;
-import com.sunr1se.byd.autowallpaper.service.AutoDarkMonitorService;
+import com.sunr1se.byd.autowallpaper.service.DayNightMonitorService;
 import com.sunr1se.byd.autowallpaper.util.AppLogger;
 
 /**
@@ -28,10 +28,10 @@ public class BootReceiver extends BroadcastReceiver {
         }
 
         try {
-            AutoDarkMonitorService.startMonitorForBoot(context);
-            AppLogger.i(TAG, "已请求开机自启 AutoDarkMonitorService");
+            DayNightMonitorService.startMonitorForBoot(context);
+            AppLogger.i(TAG, "已请求开机自启 DayNightMonitorService");
         } catch (Throwable t) {
-            AppLogger.e(TAG, "开机自启拉起 AutoDarkMonitorService 失败", t);
+            AppLogger.e(TAG, "开机自启拉起 DayNightMonitorService 失败", t);
         }
     }
 }

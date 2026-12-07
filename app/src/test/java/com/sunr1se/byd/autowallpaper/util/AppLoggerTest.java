@@ -81,7 +81,7 @@ public class AppLoggerTest {
         AppLogger.w("ExportTest", "payload-line-123");
         File exported = AppLogger.exportLogsToTimestampedFile(context);
         assertTrue(exported.exists());
-        assertTrue(exported.getName().startsWith("autodark_export_"));
+        assertTrue(exported.getName().startsWith("daynight_export_"));
         assertTrue(exported.getName().endsWith(".log"));
 
         String content = new String(Files.readAllBytes(exported.toPath()), StandardCharsets.UTF_8);

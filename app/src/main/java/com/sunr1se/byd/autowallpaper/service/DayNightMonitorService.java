@@ -24,12 +24,12 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * 后台常驻监控前台服务：持续监听车机系统深浅色模式变化并触发壁纸切换。
+ * 后台常驻监控前台服务：持续监听车机系统日夜模式变化并触发壁纸切换。
  */
-public class AutoDarkMonitorService extends Service {
+public class DayNightMonitorService extends Service {
 
     private static final String TAG = "MonitorSvc";
-    private static final String CHANNEL_ID = "byd_autodark_monitor_channel";
+    private static final String CHANNEL_ID = "daynight_monitor_channel";
     private static final int NOTIFICATION_ID = 1008;
     private static final long QUIET_POLL_INTERVAL_MS = 2000L;
 
@@ -44,7 +44,7 @@ public class AutoDarkMonitorService extends Service {
     }
 
     private static final List<MonitorObserver> OBSERVERS = new CopyOnWriteArrayList<>();
-    private static volatile AutoDarkMonitorService activeInstance = null;
+    private static volatile DayNightMonitorService activeInstance = null;
     private static volatile VehicleStateMonitor.TelemetrySnapshot latestSnapshot =
             new VehicleStateMonitor.TelemetrySnapshot();
     private static volatile VehicleStateMonitor.EvaluationResult latestEvaluation =
@@ -57,7 +57,7 @@ public class AutoDarkMonitorService extends Service {
     private final Runnable quietPollRunnable = new Runnable() {
         @Override
         public void run() {
-            if (activeInstance == AutoDarkMonitorService.this && stateMonitor != null) {
+            if (activeInstance == DayNightMonitorService.this && stateMonitor != null) {
                 stateMonitor.pollQuietly();
                 mainHandler.postDelayed(this, QUIET_POLL_INTERVAL_MS);
             }
@@ -80,19 +80,19 @@ public class AutoDarkMonitorService extends Service {
     }
 
     public static void startMonitor(Context context) {
-        Intent intent = new Intent(context.getApplicationContext(), AutoDarkMonitorService.class);
+        Intent intent = new Intent(context.getApplicationContext(), DayNightMonitorService.class);
         intent.setAction(ACTION_START_MONITOR);
         startForegroundSafely(context.getApplicationContext(), intent);
     }
 
     public static void startMonitorForBoot(Context context) {
-        Intent intent = new Intent(context.getApplicationContext(), AutoDarkMonitorService.class);
+        Intent intent = new Intent(context.getApplicationContext(), DayNightMonitorService.class);
         intent.setAction(ACTION_BOOT_START);
         startForegroundSafely(context.getApplicationContext(), intent);
     }
 
     public static void stopMonitor(Context context) {
-        Intent intent = new Intent(context.getApplicationContext(), AutoDarkMonitorService.class);
+        Intent intent = new Intent(context.getApplicationContext(), DayNightMonitorService.class);
         context.getApplicationContext().stopService(intent);
     }
 
@@ -100,7 +100,7 @@ public class AutoDarkMonitorService extends Service {
         if (!isRunning()) {
             return;
         }
-        Intent intent = new Intent(context.getApplicationContext(), AutoDarkMonitorService.class);
+        Intent intent = new Intent(context.getApplicationContext(), DayNightMonitorService.class);
         intent.setAction(ACTION_CONFIG_UPDATED);
         startForegroundSafely(context.getApplicationContext(), intent);
     }
@@ -119,8 +119,8 @@ public class AutoDarkMonitorService extends Service {
         AppLogger.init(this);
         activeInstance = this;
         createNotificationChannel();
-        promoteToForeground("正在启动自动深浅壁纸服务...");
-        AppLogger.i(TAG, "AutoDarkMonitorService.onCreate()");
+        promoteToForeground("正在启动日夜壁纸服务...");
+        AppLogger.i(TAG, "DayNightMonitorService.onCreate()");
 
         stateMonitor = new VehicleStateMonitor(this);
         stateMonitor.setOnStateChangedListener(snapshot -> {
@@ -163,7 +163,7 @@ public class AutoDarkMonitorService extends Service {
         lastObservedDark = null;
         latestEvaluation = new VehicleStateMonitor.EvaluationResult(
                 false, false, "已停止", "自动切换服务已关闭");
-        AppLogger.i(TAG, "AutoDarkMonitorService.onDestroy()");
+        AppLogger.i(TAG, "DayNightMonitorService.onDestroy()");
         notifyObservers();
         super.onDestroy();
     }

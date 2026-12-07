@@ -52,7 +52,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 动态壁纸引擎服务：基于 OpenGL ES 2.0 + Media3 ExoPlayer 统一渲染图片与视频壁纸，
  * 支持日间与夜间多壁纸管理与 400ms 平滑淡入淡出切换。
  */
-public class AutoDarkWallpaperService extends WallpaperService {
+public class DayNightWallpaperService extends WallpaperService {
 
     private static final String TAG = "LiveWallpaperSvc";
     private static final long TRANSITION_DURATION_MS = 400L;
@@ -60,19 +60,19 @@ public class AutoDarkWallpaperService extends WallpaperService {
     private static final long VIDEO_RETRY_DELAY_MS = 1500L;
     private static final int MAX_VIDEO_RETRY = 3;
 
-    private static final Set<AutoDarkEngine> ACTIVE_ENGINES = new CopyOnWriteArraySet<>();
+    private static final Set<DayNightEngine> ACTIVE_ENGINES = new CopyOnWriteArraySet<>();
 
     public static void notifyTargetStateChanged(boolean isDark, String itemId, String reason) {
         AppLogger.i(TAG, "通知动态壁纸 Engine (" + ACTIVE_ENGINES.size()
                 + " 个) 切换为 isDark=" + isDark + ", itemId=" + itemId + ", reason=" + reason);
-        for (AutoDarkEngine engine : ACTIVE_ENGINES) {
+        for (DayNightEngine engine : ACTIVE_ENGINES) {
             engine.applyTarget(isDark, itemId, true);
         }
     }
 
     public static void notifyImagesReloaded() {
         AppLogger.i(TAG, "通知动态壁纸 Engine 重新加载壁纸库 (" + ACTIVE_ENGINES.size() + " 个)");
-        for (AutoDarkEngine engine : ACTIVE_ENGINES) {
+        for (DayNightEngine engine : ACTIVE_ENGINES) {
             engine.reloadAssetsAsync();
         }
     }
@@ -81,13 +81,13 @@ public class AutoDarkWallpaperService extends WallpaperService {
     public void onCreate() {
         super.onCreate();
         AppLogger.init(this);
-        AppLogger.i(TAG, "AutoDarkWallpaperService.onCreate()");
+        AppLogger.i(TAG, "DayNightWallpaperService.onCreate()");
     }
 
     @Override
     public Engine onCreateEngine() {
-        AppLogger.i(TAG, "AutoDarkWallpaperService.onCreateEngine()");
-        return new AutoDarkEngine();
+        AppLogger.i(TAG, "DayNightWallpaperService.onCreateEngine()");
+        return new DayNightEngine();
     }
 
     private static final class SideAsset {
@@ -110,7 +110,7 @@ public class AutoDarkWallpaperService extends WallpaperService {
         }
     }
 
-    private final class AutoDarkEngine extends Engine {
+    private final class DayNightEngine extends Engine {
 
         private final Handler mainHandler = new Handler(Looper.getMainLooper());
         private final ExecutorService decodeExecutor = Executors.newSingleThreadExecutor();
@@ -199,7 +199,7 @@ public class AutoDarkWallpaperService extends WallpaperService {
             }
         };
 
-        AutoDarkEngine() {
+        DayNightEngine() {
             hintPaint.setTextAlign(Paint.Align.CENTER);
             hintPaint.setTextSize(34f);
         }
@@ -318,11 +318,11 @@ public class AutoDarkWallpaperService extends WallpaperService {
         }
 
         private boolean resolveInitialDarkState() {
-            Boolean bydDark = VehicleStateMonitor.queryBydDarkStateOrNull(AutoDarkWallpaperService.this);
+            Boolean bydDark = VehicleStateMonitor.queryBydDarkStateOrNull(DayNightWallpaperService.this);
             if (bydDark != null) {
                 return bydDark;
             }
-            AppPrefs prefs = new AppPrefs(AutoDarkWallpaperService.this);
+            AppPrefs prefs = new AppPrefs(DayNightWallpaperService.this);
             int saved = prefs.getCurrentTargetState();
             if (saved == AppPrefs.TARGET_STATE_DARK) {
                 return true;
@@ -411,9 +411,9 @@ public class AutoDarkWallpaperService extends WallpaperService {
             decodeExecutor.execute(() -> {
                 try {
                     WallpaperRepository.WallpaperItem dayItem =
-                            WallpaperRepository.getActiveItem(AutoDarkWallpaperService.this, false, true);
+                            WallpaperRepository.getActiveItem(DayNightWallpaperService.this, false, true);
                     WallpaperRepository.WallpaperItem nightItem =
-                            WallpaperRepository.getActiveItem(AutoDarkWallpaperService.this, true, true);
+                            WallpaperRepository.getActiveItem(DayNightWallpaperService.this, true, true);
 
                     final LoadedSidePayload dayPayload = loadPayloadForItem(false, dayItem, reqW, reqH);
                     final LoadedSidePayload nightPayload = loadPayloadForItem(true, nightItem, reqW, reqH);
@@ -440,15 +440,15 @@ public class AutoDarkWallpaperService extends WallpaperService {
         private WallpaperRepository.WallpaperItem resolveTargetItem(boolean isDark, String itemId) {
             if (itemId != null && !itemId.isEmpty()) {
                 WallpaperRepository.WallpaperItem byId =
-                        WallpaperRepository.findItemById(AutoDarkWallpaperService.this, isDark, itemId);
+                        WallpaperRepository.findItemById(DayNightWallpaperService.this, isDark, itemId);
                 if (byId != null) {
-                    File f = WallpaperRepository.getWallpaperFile(AutoDarkWallpaperService.this, isDark, byId);
+                    File f = WallpaperRepository.getWallpaperFile(DayNightWallpaperService.this, isDark, byId);
                     if (f != null && f.exists() && f.length() > 0L) {
                         return byId;
                     }
                 }
             }
-            return WallpaperRepository.getActiveItem(AutoDarkWallpaperService.this, isDark, true);
+            return WallpaperRepository.getActiveItem(DayNightWallpaperService.this, isDark, true);
         }
 
         private LoadedSidePayload loadPayloadForItem(boolean isDark,
@@ -458,13 +458,13 @@ public class AutoDarkWallpaperService extends WallpaperService {
             if (item == null) {
                 return new LoadedSidePayload(null, false, null, createHintBitmap(isDark, reqW, reqH), null, 0, 0);
             }
-            File mainFile = WallpaperRepository.getWallpaperFile(AutoDarkWallpaperService.this, isDark, item);
+            File mainFile = WallpaperRepository.getWallpaperFile(DayNightWallpaperService.this, isDark, item);
             if (mainFile == null || !mainFile.exists() || mainFile.length() == 0L) {
                 AppLogger.w(TAG, "壁纸文件缺失，使用占位提示画面: id=" + item.id);
                 return new LoadedSidePayload(null, false, null, createHintBitmap(isDark, reqW, reqH), null, 0, 0);
             }
             if (item.isVideo()) {
-                File thumbFile = WallpaperRepository.getThumbnailFile(AutoDarkWallpaperService.this, isDark, item);
+                File thumbFile = WallpaperRepository.getThumbnailFile(DayNightWallpaperService.this, isDark, item);
                 Bitmap thumb = WallpaperController.decodeSampledBitmap(thumbFile, reqW, reqH);
                 if (thumb == null) {
                     AppLogger.w(TAG, "视频缩略图缺失，尝试现场抽取首帧: id=" + item.id);
@@ -749,7 +749,7 @@ public class AutoDarkWallpaperService extends WallpaperService {
             mainHandler.removeCallbacks(releaseIdlePlayerRunnable);
             try {
                 if (exoPlayer == null) {
-                    exoPlayer = new ExoPlayer.Builder(AutoDarkWallpaperService.this)
+                    exoPlayer = new ExoPlayer.Builder(DayNightWallpaperService.this)
                             .setHandleAudioBecomingNoisy(false)
                             .build();
                     TrackSelectionParameters trackParams = exoPlayer.getTrackSelectionParameters()

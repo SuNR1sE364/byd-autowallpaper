@@ -183,8 +183,8 @@ public final class AppPrefs {
 
     public static String formatWallpaperMode(int mode) {
         if (mode == MODE_LIVE_SERVICE) {
-            return "动态壁纸模式";
+            return "使用动态壁纸";
         }
-        return "直接修改壁纸";
+        return "替换系统壁纸";
     }
 }

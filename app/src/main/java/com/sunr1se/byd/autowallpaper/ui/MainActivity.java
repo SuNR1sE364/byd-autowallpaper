@@ -46,8 +46,8 @@ import android.widget.Toast;
 import com.sunr1se.byd.autowallpaper.R;
 import com.sunr1se.byd.autowallpaper.config.AppPrefs;
 import com.sunr1se.byd.autowallpaper.monitor.VehicleStateMonitor;
-import com.sunr1se.byd.autowallpaper.service.AutoDarkMonitorService;
-import com.sunr1se.byd.autowallpaper.service.AutoDarkWallpaperService;
+import com.sunr1se.byd.autowallpaper.service.DayNightMonitorService;
+import com.sunr1se.byd.autowallpaper.service.DayNightWallpaperService;
 import com.sunr1se.byd.autowallpaper.util.AppLogger;
 import com.sunr1se.byd.autowallpaper.wallpaper.CropRect;
 import com.sunr1se.byd.autowallpaper.wallpaper.VideoSpecEvaluator;
@@ -222,7 +222,7 @@ public class MainActivity extends Activity {
         }
     };
 
-    private final AutoDarkMonitorService.MonitorObserver monitorObserver =
+    private final DayNightMonitorService.MonitorObserver monitorObserver =
             (running, snapshot, evaluation) -> renderHomeStatus();
 
     private final WallpaperController.ApplyStatusListener applyStatusListener =
@@ -273,9 +273,9 @@ public class MainActivity extends Activity {
         refreshWallpaperPage();
         syncDebugConsoleState();
 
-        if (prefs.isEnabled() && !AutoDarkMonitorService.isRunning()) {
-            AppLogger.i(TAG, "检测到开关为开启状态，自动拉起 AutoDarkMonitorService");
-            AutoDarkMonitorService.startMonitor(this);
+        if (prefs.isEnabled() && !DayNightMonitorService.isRunning()) {
+            AppLogger.i(TAG, "检测到开关为开启状态，自动拉起 DayNightMonitorService");
+            DayNightMonitorService.startMonitor(this);
         }
     }
 
@@ -289,7 +289,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        AutoDarkMonitorService.addObserver(monitorObserver);
+        DayNightMonitorService.addObserver(monitorObserver);
         WallpaperController.addApplyStatusListener(applyStatusListener);
         registerBydUiThemeObserver();
         syncDebugConsoleState();
@@ -313,7 +313,7 @@ public class MainActivity extends Activity {
     protected void onStop() {
         unregisterBydUiThemeObserver();
         WallpaperController.removeApplyStatusListener(applyStatusListener);
-        AutoDarkMonitorService.removeObserver(monitorObserver);
+        DayNightMonitorService.removeObserver(monitorObserver);
         unregisterLogListenerIfNeeded();
         super.onStop();
     }
@@ -617,7 +617,7 @@ public class MainActivity extends Activity {
                 if (cm == null) {
                     throw new IllegalStateException("ClipboardManager 为 null");
                 }
-                cm.setPrimaryClip(ClipData.newPlainText("BYDAutoDarkLogs", AppLogger.getAllLogsText()));
+                cm.setPrimaryClip(ClipData.newPlainText("DayNightWallpaperLogs", AppLogger.getAllLogsText()));
                 Toast.makeText(this, "已复制全部日志到剪贴板", Toast.LENGTH_SHORT).show();
             } catch (Throwable t) {
                 AppLogger.e(TAG, "复制日志失败", t);
@@ -697,7 +697,7 @@ public class MainActivity extends Activity {
         }
 
         boolean enabled = prefs.isEnabled();
-        boolean running = AutoDarkMonitorService.isRunning();
+        boolean running = DayNightMonitorService.isRunning();
         int mode = prefs.getWallpaperMode();
 
         suppressControlEvents = true;
@@ -765,7 +765,7 @@ public class MainActivity extends Activity {
             ivLiveWallpaperStateIcon.setImageResource(
                     active ? R.drawable.ic_check_circle : R.drawable.ic_alert_triangle);
             ivLiveWallpaperStateIcon.setColorFilter(stateColor);
-            tvLiveWallpaperState.setText(active ? "动态壁纸已激活" : "未激活系统动态壁纸");
+            tvLiveWallpaperState.setText(active ? "已设为系统动态壁纸" : "尚未设为系统动态壁纸");
             tvLiveWallpaperState.setTextColor(stateColor);
             btnActivateLiveWallpaper.setVisibility(active ? View.GONE : View.VISIBLE);
         } else {
@@ -803,7 +803,7 @@ public class MainActivity extends Activity {
         VehicleStateMonitor.BydDayNightReading reading = VehicleStateMonitor.readBydNightModeNow(this);
         StringBuilder sb = new StringBuilder();
         sb.append("当前状态：");
-        if (prefs.isEnabled() && AutoDarkMonitorService.isRunning()) {
+        if (prefs.isEnabled() && DayNightMonitorService.isRunning()) {
             sb.append(reading.isValid()
                     ? ("运行中 · " + (reading.isDark() ? "夜间" : "日间"))
                     : "运行中 · 信号异常");
@@ -940,7 +940,7 @@ public class MainActivity extends Activity {
             if (!isLiveMode && (!dayAll.isEmpty() || !nightAll.isEmpty())) {
                 new AlertDialog.Builder(this)
                         .setTitle("当前仅有视频壁纸")
-                        .setMessage("“直接修改壁纸”模式仅支持静态图片，视频壁纸仅在“动态壁纸模式”下可用。\n\n请添加图片壁纸，或先切换为动态壁纸模式。")
+                        .setMessage("「替换系统壁纸」仅支持静态图片，视频壁纸仅在「使用动态壁纸」下可用。\n\n请添加图片壁纸，或先改为「使用动态壁纸」。")
                         .setPositiveButton("切换为动态模式", (d, w) -> {
                             prefs.setWallpaperMode(AppPrefs.MODE_LIVE_SERVICE);
                             renderHomeStatus();
@@ -966,7 +966,7 @@ public class MainActivity extends Activity {
             String missingLabel = missingNight ? "夜间" : "日间";
             boolean onlyHasVideo = !isLiveMode && !(missingNight ? nightAll : dayAll).isEmpty();
             String detail = onlyHasVideo
-                    ? ("您的" + missingLabel + "壁纸库目前仅有视频，直接修改模式下切换到" + missingLabel + "模式时将保持原样。是否继续开启？")
+                    ? ("您的" + missingLabel + "壁纸库目前仅有视频，「替换系统壁纸」在切换到" + missingLabel + "模式时将保持原样。是否继续开启？")
                     : ("您尚未添加" + missingLabel + "壁纸，切换到" + missingLabel + "模式时将保持原样。是否继续开启？");
             new AlertDialog.Builder(this)
                     .setTitle("缺少可用" + missingLabel + "壁纸")
@@ -1001,15 +1001,15 @@ public class MainActivity extends Activity {
         requestNotificationPermissionIfNeeded();
         prefs.setEnabled(true);
         WallpaperController.resetDedupState();
-        AutoDarkMonitorService.startMonitor(this);
+        DayNightMonitorService.startMonitor(this);
         AppLogger.i(TAG, "用户开启自动壁纸切换 | 模式=" + AppPrefs.formatWallpaperMode(prefs.getWallpaperMode()));
         renderHomeStatus();
 
         if (checkLiveHint && !WallpaperController.isOurLiveWallpaperActive(this)) {
             new AlertDialog.Builder(this)
-                    .setTitle("请激活系统动态壁纸")
-                    .setMessage("自动切换已开启。使用“动态壁纸模式”需要将本应用设为系统动态壁纸才能在桌面生效。")
-                    .setPositiveButton("前往系统激活", (d, w) -> openLiveWallpaperChooser())
+                    .setTitle("请设为系统动态壁纸")
+                    .setMessage("自动切换已开启。使用动态壁纸需要将本应用设为系统动态壁纸才能在桌面生效。")
+                    .setPositiveButton("前往设置", (d, w) -> openLiveWallpaperChooser())
                     .setNegativeButton("稍后再说", null)
                     .show();
         }
@@ -1017,7 +1017,7 @@ public class MainActivity extends Activity {
 
     private void handleMasterDisableRequested() {
         prefs.setEnabled(false);
-        AutoDarkMonitorService.stopMonitor(this);
+        DayNightMonitorService.stopMonitor(this);
         AppLogger.i(TAG, "用户关闭自动壁纸切换");
 
         if (prefs.hasOriginalBackup()) {
@@ -1075,45 +1075,45 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // 从直接修改壁纸切换为动态壁纸模式：先复原原有静态壁纸，再启用动态模式
+        // 从替换系统壁纸切换为使用动态壁纸：先复原原有静态壁纸，再启用动态壁纸
         if (prefs.hasOriginalBackup()) {
             ioExecutor.execute(() -> {
                 try {
                     WallpaperRepository.restoreOriginalWallpaper(MainActivity.this);
-                    runOnUiThread(() -> applySwitchToLiveMode("已复原原有静态壁纸，并切换为动态壁纸模式"));
+                    runOnUiThread(() -> applySwitchToLiveMode("已复原原有静态壁纸，并切换为使用动态壁纸"));
                 } catch (Throwable t) {
                     AppLogger.e(TAG, "切换为动态模式前复原原壁纸失败", t);
                     runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
                             .setTitle("复原原壁纸失败")
                             .setMessage("切换模式前尝试复原原壁纸失败：" + t.getMessage()
-                                    + "\n是否仍要切换为动态壁纸模式？")
-                            .setPositiveButton("仍然切换", (d, w) -> applySwitchToLiveMode("已切换为动态壁纸模式"))
+                                    + "\n是否仍要切换为使用动态壁纸？")
+                            .setPositiveButton("仍然切换", (d, w) -> applySwitchToLiveMode("已切换为使用动态壁纸"))
                             .setNegativeButton("取消", null)
                             .show());
                 }
             });
         } else {
-            applySwitchToLiveMode("已切换为动态壁纸模式");
+            applySwitchToLiveMode("已切换为使用动态壁纸");
         }
     }
 
     private void applySwitchToStaticMode() {
         prefs.setWallpaperMode(AppPrefs.MODE_STATIC_MANAGER);
-        AppLogger.i(TAG, "切换壁纸模式 -> 直接修改壁纸");
+        AppLogger.i(TAG, "切换生效方式 -> 替换系统壁纸");
         renderHomeStatus();
         refreshHomeWallpaperOverviewAsync();
         refreshWallpaperPage();
-        AutoDarkMonitorService.notifyConfigUpdated(this);
-        Toast.makeText(this, "已切换为直接修改壁纸模式", Toast.LENGTH_SHORT).show();
+        DayNightMonitorService.notifyConfigUpdated(this);
+        Toast.makeText(this, "已切换为替换系统壁纸", Toast.LENGTH_SHORT).show();
     }
 
     private void applySwitchToLiveMode(String toastMsg) {
         prefs.setWallpaperMode(AppPrefs.MODE_LIVE_SERVICE);
-        AppLogger.i(TAG, "切换壁纸模式 -> 动态壁纸模式");
+        AppLogger.i(TAG, "切换生效方式 -> 使用动态壁纸");
         renderHomeStatus();
         refreshHomeWallpaperOverviewAsync();
         refreshWallpaperPage();
-        AutoDarkMonitorService.notifyConfigUpdated(this);
+        DayNightMonitorService.notifyConfigUpdated(this);
         Toast.makeText(this, toastMsg, Toast.LENGTH_SHORT).show();
     }
 
@@ -1248,13 +1248,13 @@ public class MainActivity extends Activity {
         }
         prefs.setSelectionMode(editingNight, mode);
         String modeLabel = editingNight ? "夜间" : "日间";
-        AppLogger.i(TAG, modeLabel + "壁纸策略切换 -> " + (mode == AppPrefs.SELECT_RANDOM ? "随机轮换" : "使用指定壁纸"));
+        AppLogger.i(TAG, modeLabel + "壁纸策略切换 -> " + (mode == AppPrefs.SELECT_RANDOM ? "随机轮换" : "固定壁纸"));
         refreshWallpaperPage();
         refreshHomeWallpaperOverviewAsync();
 
         if (prefs.isEnabled() && isSystemNightNow() == editingNight) {
             WallpaperController.resetDedupState();
-            AutoDarkMonitorService.notifyConfigUpdated(this);
+            DayNightMonitorService.notifyConfigUpdated(this);
         } else {
             WallpaperController.notifyLibraryChanged(this);
         }
@@ -1264,8 +1264,8 @@ public class MainActivity extends Activity {
         boolean isLiveMode = (prefs.getWallpaperMode() == AppPrefs.MODE_LIVE_SERVICE);
         if (!isLiveMode && item.isVideo()) {
             new AlertDialog.Builder(this)
-                    .setTitle("仅动态壁纸模式可用")
-                    .setMessage("“" + item.displayName + "”是视频壁纸，当前“直接修改壁纸”模式仅支持静态图片。\n\n您可以切换为“动态壁纸模式”后使用，或查看详情/删除。")
+                    .setTitle("仅动态壁纸可用")
+                    .setMessage("“" + item.displayName + "”是视频壁纸，当前「替换系统壁纸」仅支持静态图片。\n\n您可以改为「使用动态壁纸」后启用，或查看详情/删除。")
                     .setPositiveButton("切换为动态模式", (d, w) -> handleModeSwitchRequested(AppPrefs.MODE_LIVE_SERVICE))
                     .setNeutralButton("查看详情", (d, w) -> showWallpaperPreviewDialog(item))
                     .setNegativeButton("取消", null)
@@ -1279,13 +1279,13 @@ public class MainActivity extends Activity {
         if (selectionMode == AppPrefs.SELECT_FIXED && !item.id.equals(currentSelected)) {
             prefs.setSelectedWallpaperId(editingNight, item.id);
             prefs.setActiveWallpaperId(editingNight, item.id);
-            AppLogger.i(TAG, "指定" + (editingNight ? "夜间" : "日间") + "壁纸 -> " + item.displayName);
+            AppLogger.i(TAG, "固定" + (editingNight ? "夜间" : "日间") + "壁纸 -> " + item.displayName);
             refreshWallpaperPage();
             refreshHomeWallpaperOverviewAsync();
 
             if (prefs.isEnabled() && isSystemNightNow() == editingNight) {
                 WallpaperController.resetDedupState();
-                AutoDarkMonitorService.notifyConfigUpdated(this);
+                DayNightMonitorService.notifyConfigUpdated(this);
             } else {
                 WallpaperController.notifyLibraryChanged(this);
             }
@@ -1307,7 +1307,7 @@ public class MainActivity extends Activity {
         if ((isLiveMode || !item.isVideo())
                 && !(selectionMode == AppPrefs.SELECT_FIXED && item.id.equals(currentSelected))) {
             labels.add(selectionMode == AppPrefs.SELECT_RANDOM
-                    ? "改用指定此壁纸"
+                    ? "固定为此壁纸"
                     : ("设为" + (targetNight ? "夜间" : "日间") + "壁纸"));
             actions.add(() -> {
                 prefs.setSelectionMode(targetNight, AppPrefs.SELECT_FIXED);
@@ -1378,7 +1378,7 @@ public class MainActivity extends Activity {
         StringBuilder info = new StringBuilder();
         info.append(item.displayName);
         if (item.isVideo()) {
-            info.append("\n类型：视频壁纸（仅动态壁纸模式可用）");
+            info.append("\n类型：视频壁纸（仅动态壁纸可用）");
             info.append("\n分辨率：").append(item.width).append(" × ").append(item.height);
             if (item.durationMs > 0L) {
                 info.append("\n时长：").append(VideoSpecEvaluator.formatDuration(item.durationMs));
@@ -1423,7 +1423,7 @@ public class MainActivity extends Activity {
 
         boolean isLiveMode = (prefs.getWallpaperMode() == AppPrefs.MODE_LIVE_SERVICE);
         if (prefs.getSelectionMode(targetNight) == AppPrefs.SELECT_RANDOM && (isLiveMode || !item.isVideo())) {
-            builder.setNeutralButton("改用指定此壁纸", (d, w) -> {
+            builder.setNeutralButton("固定为此壁纸", (d, w) -> {
                 prefs.setSelectionMode(targetNight, AppPrefs.SELECT_FIXED);
                 prefs.setSelectedWallpaperId(targetNight, item.id);
                 prefs.setActiveWallpaperId(targetNight, item.id);
@@ -1621,7 +1621,7 @@ public class MainActivity extends Activity {
     private void notifyWallpaperAppliedIfNeeded(boolean targetNight) {
         if (prefs.isEnabled() && isSystemNightNow() == targetNight) {
             WallpaperController.resetDedupState();
-            AutoDarkMonitorService.notifyConfigUpdated(this);
+            DayNightMonitorService.notifyConfigUpdated(this);
         } else {
             WallpaperController.notifyLibraryChanged(this);
         }
@@ -1639,7 +1639,7 @@ public class MainActivity extends Activity {
                             refreshHomeWallpaperOverviewAsync();
                             if (prefs.isEnabled() && isSystemNightNow() == editingNight) {
                                 WallpaperController.resetDedupState();
-                                AutoDarkMonitorService.notifyConfigUpdated(MainActivity.this);
+                                DayNightMonitorService.notifyConfigUpdated(MainActivity.this);
                             } else {
                                 WallpaperController.notifyLibraryChanged(MainActivity.this);
                             }
@@ -1673,13 +1673,13 @@ public class MainActivity extends Activity {
         try {
             Intent intent = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER);
             intent.putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                    new ComponentName(this, AutoDarkWallpaperService.class));
-            AppLogger.i(TAG, "打开系统动态壁纸激活界面");
+                    new ComponentName(this, DayNightWallpaperService.class));
+            AppLogger.i(TAG, "打开系统动态壁纸设置界面");
             startActivity(intent);
         } catch (Throwable t) {
             AppLogger.e(TAG, "打开系统动态壁纸选择页失败", t);
             Toast.makeText(this,
-                    "无法直接打开动态壁纸设置页，请尝试在车机系统壁纸设置中选取，或切换为“直接修改壁纸”模式",
+                    "无法直接打开动态壁纸设置页，请尝试在车机系统壁纸设置中选取，或改用「替换系统壁纸」",
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -1765,9 +1765,9 @@ public class MainActivity extends Activity {
 
         List<File> presets = AppLogger.getPresetLogDirectories(this);
         String[] presetLabels = new String[]{
-                "推荐 · 公共下载目录 (Download/BYDAutoDarkLogs)",
-                "公共文档目录 (Documents/BYDAutoDarkLogs)",
-                "外部存储根目录 (BYDAutoDarkLogs)",
+                "推荐 · 公共下载目录 (Download/DayNightWallpaperLogs)",
+                "公共文档目录 (Documents/DayNightWallpaperLogs)",
+                "外部存储根目录 (DayNightWallpaperLogs)",
                 "应用私有目录 (Android/data/.../files/logs)"
         };
         for (int i = 0; i < presets.size(); i++) {
@@ -1867,7 +1867,7 @@ public class MainActivity extends Activity {
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("text/plain");
             intent.putExtra(Intent.EXTRA_TITLE,
-                    "autodark_export_" + AppLogger.formatExportTimestamp() + ".log");
+                    "daynight_export_" + AppLogger.formatExportTimestamp() + ".log");
             startActivityForResult(intent, REQ_CREATE_LOG_FILE);
         } catch (Throwable t) {
             AppLogger.e(TAG, "拉起系统文件另存界面失败", t);
@@ -2016,7 +2016,7 @@ public class MainActivity extends Activity {
                     refreshHomeWallpaperOverviewAsync();
                     if (prefs.isEnabled() && isSystemNightNow() == targetNight) {
                         WallpaperController.resetDedupState();
-                        AutoDarkMonitorService.notifyConfigUpdated(MainActivity.this);
+                        DayNightMonitorService.notifyConfigUpdated(MainActivity.this);
                     } else {
                         WallpaperController.notifyLibraryChanged(MainActivity.this);
                     }

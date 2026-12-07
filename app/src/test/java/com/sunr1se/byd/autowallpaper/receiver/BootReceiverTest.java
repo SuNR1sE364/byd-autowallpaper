@@ -8,7 +8,7 @@ import android.app.Application;
 import android.content.Intent;
 
 import com.sunr1se.byd.autowallpaper.config.AppPrefs;
-import com.sunr1se.byd.autowallpaper.service.AutoDarkMonitorService;
+import com.sunr1se.byd.autowallpaper.service.DayNightMonitorService;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -54,7 +54,7 @@ public class BootReceiverTest {
         ShadowApplication shadowApp = Shadow.extract(app);
         Intent started = shadowApp.getNextStartedService();
         assertNotNull(started);
-        assertEquals(AutoDarkMonitorService.class.getName(), started.getComponent().getClassName());
-        assertEquals(AutoDarkMonitorService.ACTION_BOOT_START, started.getAction());
+        assertEquals(DayNightMonitorService.class.getName(), started.getComponent().getClassName());
+        assertEquals(DayNightMonitorService.ACTION_BOOT_START, started.getAction());
     }
 }

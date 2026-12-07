@@ -73,10 +73,10 @@ jobs:
           mkdir -p release-assets
           if [ "${{ steps.keystore.outputs.signed }}" = "true" ]; then
             SRC_APK="app/build/outputs/apk/release/app-release.apk"
-            OUT_APK="release-assets/BYDAutoDarkWallpaper-${TAG_NAME}.apk"
+            OUT_APK="release-assets/DayNightWallpaper-${TAG_NAME}.apk"
           else
             SRC_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
-            OUT_APK="release-assets/BYDAutoDarkWallpaper-${TAG_NAME}-unsigned.apk"
+            OUT_APK="release-assets/DayNightWallpaper-${TAG_NAME}-unsigned.apk"
           fi
           cp "$SRC_APK" "$OUT_APK"
           (cd release-assets && sha256sum "$(basename "$OUT_APK")" > SHA256SUMS.txt)
@@ -90,7 +90,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.assets.outputs.tag }}
-          name: "BYD Auto Dark Wallpaper ${{ steps.assets.outputs.tag }}"
+          name: "DayNight Wallpaper ${{ steps.assets.outputs.tag }}"
           prerelease: ${{ contains(steps.assets.outputs.tag, '-') }}
           generate_release_notes: true
           files: |

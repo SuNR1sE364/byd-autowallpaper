@@ -47,11 +47,11 @@ public class AppPrefsTest {
     public void wallpaperMode_normalizesInvalidValuesToStatic() {
         prefs.setWallpaperMode(AppPrefs.MODE_LIVE_SERVICE);
         assertEquals(AppPrefs.MODE_LIVE_SERVICE, prefs.getWallpaperMode());
-        assertEquals("动态壁纸模式", AppPrefs.formatWallpaperMode(AppPrefs.MODE_LIVE_SERVICE));
+        assertEquals("使用动态壁纸", AppPrefs.formatWallpaperMode(AppPrefs.MODE_LIVE_SERVICE));
 
         prefs.setWallpaperMode(99);
         assertEquals(AppPrefs.MODE_STATIC_MANAGER, prefs.getWallpaperMode());
-        assertEquals("直接修改壁纸", AppPrefs.formatWallpaperMode(99));
+        assertEquals("替换系统壁纸", AppPrefs.formatWallpaperMode(99));
     }
 
     @Test
